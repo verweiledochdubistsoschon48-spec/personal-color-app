@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>パーソナルカラー診断</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400&family=Noto+Sans+JP:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+/* ── Reset & Base ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:        #F7F5F2;
+  --ink:       #1C1C1E;
+  --ink-mid:   #6B6560;
+  --ink-soft:  #B0AAA3;
+  --surface:   #EFEDE9;
+  --border:    #DDD9D3;
+  --gold:      #C9A96E;
+  --gold-lt:   #EAD9BB;
+
+  --spring:    #E8956D;
+  --summer:    #7EB8D4;
+  --autumn:    #A0613A;
+  --winter:    #4A6FA5;
+
+  --r: 16px;
+  --safe-bottom: env(safe-area-inset-bottom, 16px);
+}
+
+html, body {
+  height: 100%; width: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ── Screen system ── */
+.screen {
+  position: fixed; inset: 0;
+  display: flex; flex-direction: column;
+  background: var(--bg);
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.3s ease;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.screen.active { opacity: 1; pointer-events: all; }
+
+/* ── Typography ── */
+.serif { font-family: 'Noto Serif JP', serif; }
+h1 { font-family: 'Noto Serif JP', serif; font-weight: 300; }
+
+/* ── Buttons ── */
+.btn-primary {
+  display: block; width: 100%;
+  padding: 17px;
+  background: var(--ink); color: var(--bg);
+  border: none; border-radius: var(--r);
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 15px; font-weight: 500;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+.btn-primary:active { opacity: 0.75; }
+.btn-primary:disabled { background: var(--ink-soft); cursor: not-allowed; }
+
+.btn-ghost {
+  display: block; width: 100%;
+  padding: 15px;
+  background: transparent; color: var(--ink-mid);
+  border: 1.5px solid var(--border); border-radius: var(--r);
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 14px;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+.btn-ghost:active { border-color: var(--ink-mid); }
+
+/* ══════════════════════════════════
+   SCREEN 0: API Key
+══════════════════════════════════ */
+#screen-apikey {
+  justify-content: center;
+  padding: 40px 28px calc(40px + var(--safe-bottom));
+  gap: 0;
+}
+.apikey-logo {
+  display: flex; gap: 10px; justify-content: center;
+  margin-bottom: 40px;
+}
+.season-dot {
+  width: 14px; height: 14px; border-radius: 50%;
+  transition: transform 0.3s;
+}
+.season-dot:nth-child(1) { background: var(--spring); }
+.season-dot:nth-child(2) { background: var(--summer); }
+.season-dot:nth-child(3) { background: var(--autumn); }
+.season-dot:nth-child(4) { background: var(--winter); }
+
+#screen-apikey h1 {
+  font-size: 26px; text-align: center; margin-bottom: 10px;
+}
+#screen-apikey .sub {
+  color: var(--ink-mid); font-size: 13px;
+  text-align: center; margin-bottom: 36px;
+}
+.input-group { margin-bottom: 12px; }
+.input-group label {
+  display: block; font-size: 12px; font-weight: 500;
+  color: var(--ink-mid); letter-spacing: 0.06em;
+  margin-bottom: 6px;
+}
+.input-group input {
+  width: 100%; padding: 14px 16px;
+  background: white; border: 1.5px solid var(--border);
+  border-radius: var(--r); font-size: 14px;
+  font-family: 'Noto Sans JP', sans-serif;
+  color: var(--ink); outline: none;
+  transition: border-color 0.2s;
+}
+.input-group input:focus { border-color: var(--gold); }
+.input-hint {
+  font-size: 11px; color: var(--ink-soft);
+  margin-bottom: 28px; line-height: 1.7;
+}
+.input-hint a { color: var(--gold); text-decoration: none; }
+.security-note {
+  display: flex; align-items: flex-start; gap: 8px;
+  background: var(--surface); border-radius: 10px;
+  padding: 12px 14px; margin-bottom: 28px;
+}
+.security-note .icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+.security-note p { font-size: 12px; color: var(--ink-mid); line-height: 1.6; }
+
+/* ══════════════════════════════════
+   SCREEN 1: Welcome
+══════════════════════════════════ */
+#screen-welcome {
+  justify-content: space-between;
+  padding: 0 0 calc(32px + var(--safe-bottom));
+}
+.welcome-visual {
+  position: relative;
+  height: 55vw; max-height: 240px;
+  overflow: hidden; flex-shrink: 0;
+}
+.welcome-bg-circles {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+.wc { position: absolute; border-radius: 50%; opacity: 0.18; }
+.wc-1 { width: 180px; height: 180px; background: var(--spring); top: -30px; left: -20px; }
+.wc-2 { width: 140px; height: 140px; background: var(--summer); top: 20px; right: -10px; }
+.wc-3 { width: 120px; height: 120px; background: var(--autumn); bottom: -20px; left: 30%; }
+.wc-4 { width: 100px; height: 100px; background: var(--winter); bottom: 10px; right: 20%; }
+.welcome-title-block {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+}
+.welcome-title-block h1 {
+  font-size: 32px; letter-spacing: 0.04em; color: var(--ink);
+}
+.welcome-title-block .en {
+  font-size: 11px; letter-spacing: 0.18em;
+  color: var(--ink-mid); margin-top: 4px;
+  text-transform: uppercase;
+}
+
+.welcome-body { padding: 28px 28px 0; }
+.welcome-desc {
+  font-size: 14px; color: var(--ink-mid);
+  line-height: 1.8; margin-bottom: 28px;
+}
+.steps-list {
+  display: flex; flex-direction: column; gap: 14px;
+  margin-bottom: 32px;
+}
+.step-item {
+  display: flex; align-items: flex-start; gap: 14px;
+}
+.step-num {
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--ink); color: var(--bg);
+  font-size: 12px; font-weight: 500;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; margin-top: 2px;
+}
+.step-text strong { display: block; font-size: 14px; font-weight: 500; }
+.step-text span { font-size: 12px; color: var(--ink-mid); }
+.welcome-cta { padding: 0 28px; }
+
+/* ══════════════════════════════════
+   SCREEN 2: Guide
+══════════════════════════════════ */
+#screen-guide { padding: 0 0 calc(32px + var(--safe-bottom)); }
+.guide-header {
+  padding: 52px 28px 24px;
+  border-bottom: 1px solid var(--border);
+}
+.guide-header h1 { font-size: 24px; margin-bottom: 6px; }
+.guide-header p { font-size: 13px; color: var(--ink-mid); }
+
+.lighting-list {
+  display: flex; flex-direction: column;
+  padding: 20px 28px; gap: 12px;
+}
+.lighting-card {
+  display: flex; align-items: center; gap: 16px;
+  background: white; border: 1.5px solid var(--border);
+  border-radius: var(--r); padding: 16px;
+}
+.lighting-icon {
+  width: 44px; height: 44px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; flex-shrink: 0;
+}
+.lighting-text strong { display: block; font-size: 14px; font-weight: 500; }
+.lighting-text span { font-size: 12px; color: var(--ink-mid); }
+
+.guide-tips {
+  margin: 4px 28px 24px;
+  background: var(--surface); border-radius: var(--r); padding: 16px;
+}
+.guide-tips h3 {
+  font-size: 12px; font-weight: 500; letter-spacing: 0.06em;
+  color: var(--ink-mid); margin-bottom: 10px;
+}
+.guide-tips ul { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.guide-tips li { font-size: 12px; color: var(--ink-mid); padding-left: 12px; position: relative; }
+.guide-tips li::before { content: '—'; position: absolute; left: 0; color: var(--gold); }
+
+.guide-cta { padding: 0 28px; }
+
+/* ══════════════════════════════════
+   SCREEN 3: Capture
+══════════════════════════════════ */
+#screen-capture {
+  background: #0E0E10;
+  overflow: hidden;
+}
+
+.capture-header {
+  position: relative; z-index: 10;
+  padding: 52px 20px 16px;
+  background: linear-gradient(to bottom, rgba(14,14,16,0.95) 0%, rgba(14,14,16,0) 100%);
+}
+.step-progress {
+  display: flex; gap: 6px; justify-content: center; margin-bottom: 14px;
+}
+.prog-dot {
+  height: 3px; border-radius: 2px;
+  background: rgba(255,255,255,0.25);
+  transition: all 0.35s ease;
+  flex: 1; max-width: 48px;
+}
+.prog-dot.done { background: var(--gold); }
+.prog-dot.active { background: white; }
+
+.lighting-label {
+  text-align: center;
+  color: var(--gold); font-size: 13px; font-weight: 500;
+  letter-spacing: 0.06em; margin-bottom: 2px;
+}
+.lighting-sub { text-align: center; color: rgba(255,255,255,0.5); font-size: 11px; }
+
+/* Camera area */
+.camera-area {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+#camera-video {
+  width: 100%; height: 100%;
+  object-fit: cover;
+}
+
+/* Face guide overlay */
+.face-guide {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  pointer-events: none;
+}
+.face-oval {
+  width: 54vw; height: 70vw;
+  max-width: 220px; max-height: 290px;
+  border: 2px solid rgba(255,255,255,0.4);
+  border-radius: 50%;
+  position: relative;
+  transition: border-color 0.5s ease;
+}
+.face-oval::before {
+  content: '';
+  position: absolute; inset: -8px;
+  border-radius: 50%;
+  border: 1px solid rgba(255,255,255,0.12);
+}
+.face-hint {
+  position: absolute; bottom: -36px; left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 11px; color: rgba(255,255,255,0.6);
+}
+
+/* Capture footer */
+.capture-footer {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  z-index: 10;
+  padding: 20px 28px calc(28px + var(--safe-bottom));
+  background: linear-gradient(to top, rgba(14,14,16,0.95) 0%, rgba(14,14,16,0) 100%);
+  display: flex; flex-direction: column; align-items: center; gap: 16px;
+}
+.shutter-wrap {
+  display: flex; align-items: center; justify-content: center;
+  width: 100%;
+}
+.shutter-btn {
+  width: 72px; height: 72px; border-radius: 50%;
+  background: white; border: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: transform 0.1s, opacity 0.1s;
+  box-shadow: 0 0 0 4px rgba(255,255,255,0.2);
+  flex-shrink: 0;
+}
+.shutter-btn:active { transform: scale(0.92); }
+.shutter-btn svg { width: 28px; height: 28px; }
+
+.capture-status {
+  font-size: 12px; color: rgba(255,255,255,0.55);
+  text-align: center; min-height: 18px;
+}
+
+/* Loading overlay for capture */
+.capture-loading {
+  position: absolute; inset: 0; z-index: 20;
+  background: rgba(14,14,16,0.85);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 16px;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.3s;
+}
+.capture-loading.show { opacity: 1; pointer-events: all; }
+.spinner {
+  width: 48px; height: 48px;
+  border: 2px solid rgba(255,255,255,0.1);
+  border-top-color: var(--gold);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-msg { color: white; font-size: 14px; text-align: center; line-height: 1.6; }
+
+/* ══════════════════════════════════
+   SCREEN 4: Analyzing
+══════════════════════════════════ */
+#screen-analyzing {
+  align-items: center; justify-content: center;
+  gap: 0;
+}
+.analyzing-visual {
+  width: 80px; height: 80px; position: relative; margin-bottom: 32px;
+}
+.analyzing-ring {
+  position: absolute; inset: 0; border-radius: 50%;
+  border: 2px solid transparent;
+  animation: spin 1.2s linear infinite;
+}
+.ar1 { border-top-color: var(--spring); animation-duration: 1.2s; }
+.ar2 { inset: 8px; border-top-color: var(--summer); animation-duration: 1.8s; animation-direction: reverse; }
+.ar3 { inset: 16px; border-top-color: var(--autumn); animation-duration: 2.4s; }
+
+#screen-analyzing h2 {
+  font-family: 'Noto Serif JP', serif; font-size: 20px;
+  font-weight: 300; margin-bottom: 10px;
+}
+#screen-analyzing p { font-size: 13px; color: var(--ink-mid); text-align: center; line-height: 1.8; }
+.analysis-steps {
+  display: flex; flex-direction: column; gap: 10px;
+  margin-top: 32px; width: 100%; max-width: 280px;
+}
+.astep {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 13px; color: var(--ink-soft);
+  transition: color 0.4s;
+}
+.astep.done { color: var(--ink); }
+.astep-icon {
+  width: 20px; height: 20px; border-radius: 50%;
+  border: 1.5px solid var(--border); flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; transition: all 0.4s;
+}
+.astep.done .astep-icon {
+  background: var(--gold); border-color: var(--gold); color: white;
+}
+
+/* ══════════════════════════════════
+   SCREEN 5: Result
+══════════════════════════════════ */
+#screen-result { overflow-y: auto; }
+.result-hero {
+  padding: 52px 28px 36px;
+  display: flex; flex-direction: column; align-items: center;
+  position: relative; overflow: hidden;
+}
+.result-hero-bg {
+  position: absolute; inset: 0; opacity: 0.12;
+  transition: background 0.8s ease;
+}
+.season-badge {
+  width: 88px; height: 88px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  position: relative; z-index: 1; margin-bottom: 20px;
+  transition: background 0.8s ease;
+}
+.season-badge-inner {
+  width: 72px; height: 72px; border-radius: 50%;
+  background: var(--bg); opacity: 0.25;
+}
+.result-label {
+  font-size: 12px; letter-spacing: 0.12em;
+  color: var(--ink-mid); position: relative; z-index: 1; margin-bottom: 4px;
+}
+.result-season {
+  font-family: 'Noto Serif JP', serif; font-size: 36px; font-weight: 300;
+  position: relative; z-index: 1; margin-bottom: 4px;
+}
+.result-season-en {
+  font-size: 11px; letter-spacing: 0.18em; color: var(--ink-mid);
+  text-transform: uppercase; position: relative; z-index: 1; margin-bottom: 12px;
+}
+.result-desc {
+  font-size: 13px; color: var(--ink-mid);
+  text-align: center; position: relative; z-index: 1;
+  max-width: 260px; line-height: 1.7;
+}
+.confidence-bar-wrap {
+  width: 100%; max-width: 200px; position: relative; z-index: 1; margin-top: 16px;
+}
+.confidence-label {
+  display: flex; justify-content: space-between;
+  font-size: 11px; color: var(--ink-soft); margin-bottom: 4px;
+}
+.confidence-track {
+  height: 4px; background: var(--border); border-radius: 2px; overflow: hidden;
+}
+.confidence-fill {
+  height: 100%; border-radius: 2px;
+  transition: width 1s ease 0.5s, background 0.8s ease;
+}
+
+/* Result sections */
+.result-body { padding: 0 20px calc(40px + var(--safe-bottom)); }
+.result-section { margin-bottom: 28px; }
+.section-title {
+  font-size: 11px; font-weight: 500; letter-spacing: 0.1em;
+  color: var(--ink-mid); text-transform: uppercase;
+  padding: 0 8px 8px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 14px;
+}
+.section-card {
+  background: white; border-radius: var(--r);
+  padding: 16px; border: 1px solid var(--border);
+}
+
+/* Characteristics */
+.char-list { display: flex; flex-direction: column; gap: 8px; }
+.char-item {
+  display: flex; gap: 10px; align-items: flex-start;
+  font-size: 13px; line-height: 1.6;
+}
+.char-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--gold); flex-shrink: 0; margin-top: 6px;
+}
+
+/* Color palette */
+.color-scroll {
+  display: flex; gap: 10px;
+  overflow-x: auto; padding-bottom: 4px;
+  scrollbar-width: none;
+}
+.color-scroll::-webkit-scrollbar { display: none; }
+.color-chip { flex-shrink: 0; text-align: center; width: 56px; }
+.color-circle {
+  width: 48px; height: 48px; border-radius: 50%;
+  margin: 0 auto 6px;
+  border: 1px solid var(--border);
+}
+.color-name { font-size: 10px; color: var(--ink-mid); line-height: 1.3; }
+.color-category {
+  font-size: 11px; font-weight: 500; color: var(--ink-soft);
+  letter-spacing: 0.05em; margin: 12px 0 6px;
+}
+
+/* Makeup */
+.makeup-row {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  padding: 8px 0; border-bottom: 1px solid var(--surface);
+  gap: 12px;
+}
+.makeup-row:last-child { border-bottom: none; }
+.makeup-key { font-size: 12px; color: var(--ink-mid); flex-shrink: 0; width: 80px; }
+.makeup-val { font-size: 13px; color: var(--ink); text-align: right; line-height: 1.5; }
+
+/* Style advice */
+.advice-list { display: flex; flex-direction: column; gap: 10px; }
+.advice-item {
+  display: flex; gap: 12px; align-items: flex-start;
+  font-size: 13px; line-height: 1.6;
+}
+.advice-num {
+  font-family: 'Noto Serif JP', serif; font-size: 16px; font-weight: 300;
+  color: var(--gold); flex-shrink: 0; width: 18px;
+}
+
+/* Avoid colors */
+.avoid-list { display: flex; flex-direction: column; gap: 6px; }
+.avoid-item { display: flex; gap: 8px; font-size: 13px; color: var(--ink-mid); }
+.avoid-x { color: var(--ink-soft); }
+
+/* Analysis notes */
+.notes-text { font-size: 12px; color: var(--ink-mid); line-height: 1.8; }
+.second-choice {
+  margin-top: 8px; font-size: 12px; color: var(--ink-soft);
+}
+
+/* Result footer */
+.result-footer {
+  padding: 0 20px; margin-bottom: 8px;
+  display: flex; flex-direction: column; gap: 10px;
+}
+
+/* ── Misc ── */
+.hidden { display: none !important; }
+.error-toast {
+  position: fixed; bottom: calc(80px + var(--safe-bottom)); left: 20px; right: 20px;
+  background: #C0392B; color: white; border-radius: 10px;
+  padding: 14px 16px; font-size: 13px; line-height: 1.5;
+  z-index: 100; transform: translateY(20px); opacity: 0;
+  transition: all 0.3s; pointer-events: none;
+}
+.error-toast.show { transform: translateY(0); opacity: 1; }
+</style>
+</head>
+<body>
+
+<!-- ══ SCREEN 0: API Key ══ -->
+<div id="screen-apikey" class="screen active">
+  <div class="apikey-logo">
+    <div class="season-dot"></div>
+    <div class="season-dot"></div>
+    <div class="season-dot"></div>
+    <div class="season-dot"></div>
+  </div>
+  <h1>パーソナルカラー<br>診断</h1>
+  <p class="sub">はじめにAPIキーを入力してください</p>
+
+  <div class="input-group">
+    <label>ANTHROPIC API KEY</label>
+    <input type="password" id="api-key-input" placeholder="sk-ant-..." autocomplete="off" spellcheck="false">
+  </div>
+  <p class="input-hint">
+    <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a> で取得できます。<br>
+    キーはこのセッション中のみメモリに保持され、サーバーへの送信・保存は一切行いません。
+  </p>
+
+  <div class="security-note">
+    <span class="icon">🔒</span>
+    <p>入力されたAPIキーはブラウザのメモリにのみ存在します。ブラウザを閉じると自動的に消去されます。</p>
+  </div>
+
+  <button class="btn-primary" id="apikey-next-btn" onclick="handleApiKeyNext()">次へ</button>
+</div>
+
+<!-- ══ SCREEN 1: Welcome ══ -->
+<div id="screen-welcome" class="screen">
+  <div class="welcome-visual">
+    <div class="welcome-bg-circles">
+      <div class="wc wc-1"></div>
+      <div class="wc wc-2"></div>
+      <div class="wc wc-3"></div>
+      <div class="wc wc-4"></div>
+    </div>
+    <div class="welcome-title-block">
+      <h1>パーソナル<br>カラー診断</h1>
+      <p class="en">Personal Color Analysis</p>
+    </div>
+  </div>
+
+  <div class="welcome-body">
+    <p class="welcome-desc">
+      4種類の照明条件で撮影した写真をAIが統合分析し、あなたのパーソナルカラーを診断します。
+    </p>
+    <div class="steps-list">
+      <div class="step-item">
+        <div class="step-num">1</div>
+        <div class="step-text">
+          <strong>4条件で撮影</strong>
+          <span>自然光・蛍光灯・暖色灯・曇り光の順に顔写真を撮影</span>
+        </div>
+      </div>
+      <div class="step-item">
+        <div class="step-num">2</div>
+        <div class="step-text">
+          <strong>AI分析</strong>
+          <span>各写真をAIが色温度・アンダートーン・彩度を解析</span>
+        </div>
+      </div>
+      <div class="step-item">
+        <div class="step-num">3</div>
+        <div class="step-text">
+          <strong>統合診断</strong>
+          <span>4枚のデータを統合して最終的なシーズンを判定</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="welcome-cta">
+    <button class="btn-primary" onclick="showScreen('guide')">診断をはじめる</button>
+  </div>
+</div>
+
+<!-- ══ SCREEN 2: Guide ══ -->
+<div id="screen-guide" class="screen">
+  <div class="guide-header">
+    <h1>撮影ガイド</h1>
+    <p>4種類の照明条件で順に撮影します</p>
+  </div>
+
+  <div class="lighting-list">
+    <div class="lighting-card">
+      <div class="lighting-icon" style="background:#FFF8E7">☀️</d
